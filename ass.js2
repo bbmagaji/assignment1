@@ -1,0 +1,57 @@
+const express = require("express");
+const fs = require("fs");
+
+const app = express();
+const FILE_PATH = "todo.json";
+
+function getData() {
+    if (!fs.existsSync(FILE_PATH)) fs.writeFileSync(FILE_PATH, "[]");
+    return JSON.parse(fs.readFileSync(FILE_PATH));
+}
+
+function saveData(data) {
+    fs.writeFileSync(FILE_PATH, JSON.stringify(data, null, 2));
+}
+
+app.post("/todos", (req, res) => {
+    const { username, task } = req.query;
+
+    if (!username || !task) {
+        return res.status(400).json({ status: 400, message: " Username and task are required." });
+    }
+
+    let users = getData();
+    let user = users.find(u => u.username === username);
+
+    const time = new Date().toLocaleTimeString( { hour: "2-digit", minute: "2-digit", hour12: true });
+
+    if (user) {
+        user.todo.push({ task, time });
+    } else {
+        users.push({ username, todo: [{ task, time }] });
+    }
+
+    saveData(users);
+    return res.status(201).json({ status: 201, message: "Created Successfully" });
+});
+
+app.get("/todos", (req, res) => {
+    const { username } = req.query;
+
+    if (!username) {
+        return res.status(400).json({ status: 400, message: " Username is required." });
+    }
+
+    let users = getData();
+    let user = users.find(u => u.username === username);
+
+    if (!user) {
+        return res.status(404).json({ status: 404, message: "User Not Found" });
+    }
+
+    return res.status(200).json({ status: 200, data: user.todo });
+});
+
+app.listen(3000, () => {
+    console.log("Server running on port 3000");
+});
